@@ -182,7 +182,7 @@ export async function syncOrdersWithMasterData() {
     });
 
     const statusMap = new Map();
-    masterRes.rows.forEach(row => statusMap.set(row.code, { status: row.Status, lineCode: row.lineCode }));
+    masterRes.rows.forEach((row: any) => statusMap.set(row.code, { status: row.Status, lineCode: row.lineCode }));
 
     // 4. Cập nhật những đơn có Status >= 6
     for (const order of pendingOrders) {
