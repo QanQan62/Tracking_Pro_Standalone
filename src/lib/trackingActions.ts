@@ -308,12 +308,6 @@ export async function lookupOrder(maDonInput: string) {
       }
 
       if (resolvedLocations.length > 0) {
-        // Nếu có ít nhất 1 xe đã vào kệ, cập nhật tramDisplay sang T4 (nếu đang ở các trạm sản xuất)
-        if (resolvedLocations.some(l => l.includes(" (trên "))) {
-          if ([TRAM.T3, TRAM.T4].includes(tramDisplay as any)) {
-            tramDisplay = TRAM.T4;
-          }
-        }
         vitriDisplay = resolvedLocations.join(", ");
       }
     }

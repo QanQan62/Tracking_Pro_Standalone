@@ -227,9 +227,13 @@ export default function InventoryMenu({ initialMsnv = '', isOnline, onUpdateQueu
       } else {
         const res = await processOrders(scannedOrders, currentStation.value, msnv.trim(), rawTarget, undefined, 'Kiểm kê');
         const okCount = res.filter(r => r.status === 'ok').length;
+        const firstErr = res.find(r => r.status === 'error')?.msg;
         setFeedback({
           type: okCount > 0 ? 'ok' : 'err',
-          text: `Đã ghi nhận ${okCount}/${scannedOrders.length} đơn tại ${currentStation.label} ➔ ${rawTarget}.`,
+          text:
+            okCount > 0
+              ? `Đã ghi nhận ${okCount}/${scannedOrders.length} đơn tại ${currentStation.label} ➔ ${rawTarget}.`
+              : `Ghi nhận 0/${scannedOrders.length} đơn. Lỗi: ${firstErr || 'Không xác định'}`,
         });
       }
       setScannedOrders([]);

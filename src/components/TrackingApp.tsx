@@ -39,7 +39,7 @@ declare global {
 }
 
 export default function TrackingApp() {
-  const [screen, setScreen] = useState<'setup' | 'work' | 'search' | 'report' | 'dashboard' | 'inventory'>('setup');
+  const [screen, setScreen] = useState<'setup' | 'work' | 'search' | 'report' | 'dashboard' | 'inventory'>('inventory');
   const [station, setStation] = useState('');
   const [msnv, setMsnv] = useState('');
   const [scannedCodes, setScannedCodes] = useState<string[]>([]);
@@ -780,39 +780,11 @@ export default function TrackingApp() {
            </button>
            <button 
              onClick={() => { stopCamera(); stopSearchCamera(); setScreen('search'); }}
-             className="flex items-center gap-1 px-3 py-1.5 hover:bg-blue-600 rounded-lg transition-colors text-sm font-medium"
+             className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-colors text-sm font-medium ${screen === 'search' ? 'bg-blue-800 text-white' : 'hover:bg-blue-600'}`}
            >
              <Search className="w-4 h-4" /> Tra cứu
            </button>
-            <button 
-              onClick={() => { stopCamera(); stopSearchCamera(); setScreen('dashboard'); }}
-              className="flex items-center gap-1 px-3 py-1.5 hover:bg-blue-600 rounded-lg transition-colors text-sm font-medium"
-            >
-              <BarChart className="w-4 h-4" /> Dashboard
-            </button>
-            <button 
-              onClick={() => { stopCamera(); stopSearchCamera(); setScreen('report'); setReportData([]); }}
-              className="flex items-center gap-1 px-3 py-1.5 hover:bg-blue-600 rounded-lg transition-colors text-sm font-medium"
-            >
-              <FileSpreadsheet className="w-4 h-4" /> Báo cáo
-            </button>
-           {screen !== 'setup' ? (
-             <button 
-               onClick={() => { stopCamera(); stopSearchCamera(); setScreen('setup'); }}
-               className="flex items-center gap-1 px-3 py-1.5 hover:bg-blue-600 rounded-lg transition-colors text-sm font-medium"
-             >
-               <Settings className="w-4 h-4" /> Cài đặt
-             </button>
-           ) : (
-             station && msnv && (
-               <button 
-                 onClick={() => setScreen('work')}
-                 className="flex items-center gap-1 px-3 py-1.5 bg-blue-800 hover:bg-blue-900 rounded-lg transition-colors text-sm font-medium"
-               >
-                 <ArrowRight className="w-4 h-4 rotate-180" /> Quay lại
-               </button>
-             )
-           )}
+           {/* [DEACTIVATED] Ẩn menu cũ (Dashboard, Báo cáo, Cài đặt) trong đợt kiểm kê */}
         </div>
       </header>
 
