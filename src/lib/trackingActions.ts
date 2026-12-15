@@ -158,6 +158,10 @@ export async function processOrders(
 }
 
 export async function syncOrdersWithMasterData() {
+  // [DEACTIVATED] OVN master data hiện không còn được cập nhật nên tạm tắt chức năng đối chiếu tự động sang Trạm 6.
+  // Giữ nguyên logic bên dưới để có thể kích hoạt lại khi cần.
+  return;
+
   const thoiGian = getVNTime();
   try {
     // 1. Lấy danh sách đơn hàng trong hệ thống (trừ những đơn đã hoàn thành/vào kho)

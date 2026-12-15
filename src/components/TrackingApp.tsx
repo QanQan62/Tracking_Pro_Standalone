@@ -9,7 +9,8 @@ import {
   MapPin, 
   Plus, 
   X, 
-  History, 
+  History,
+  ClipboardCheck,
   ArrowRight,
   Camera,
   CameraOff,
@@ -25,6 +26,7 @@ import {
 } from 'lucide-react';
 import { processOrders, updateCartPosition, lookupOrder, getTrackingReport, getDashboardStats } from '@/lib/trackingActions';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
+import InventoryMenu from './InventoryMenu';
 import { getOfflineQueue, addToOfflineQueue, removeFromOfflineQueue } from '@/lib/offlineQueue';
 import * as XLSX from 'xlsx';
 import { BarChart as RechartsBarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, LabelList } from 'recharts';
@@ -37,7 +39,7 @@ declare global {
 }
 
 export default function TrackingApp() {
-  const [screen, setScreen] = useState<'setup' | 'work' | 'search' | 'report' | 'dashboard'>('setup');
+  const [screen, setScreen] = useState<'setup' | 'work' | 'search' | 'report' | 'dashboard' | 'inventory'>('setup');
   const [station, setStation] = useState('');
   const [msnv, setMsnv] = useState('');
   const [scannedCodes, setScannedCodes] = useState<string[]>([]);
@@ -771,6 +773,12 @@ export default function TrackingApp() {
              </button>
            )}
            <button 
+             onClick={() => { stopCamera(); stopSearchCamera(); setScreen('inventory'); }}
+             className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-colors text-sm font-medium ${screen === 'inventory' ? 'bg-emerald-600 text-white' : 'hover:bg-blue-600'}`}
+           >
+             <ClipboardCheck className="w-4 h-4" /> Kiểm kê
+           </button>
+           <button 
              onClick={() => { stopCamera(); stopSearchCamera(); setScreen('search'); }}
              className="flex items-center gap-1 px-3 py-1.5 hover:bg-blue-600 rounded-lg transition-colors text-sm font-medium"
            >
@@ -1385,6 +1393,14 @@ export default function TrackingApp() {
               QUAY LẠI
             </button>
           </div>
+        )}
+
+        {screen === 'inventory' && (
+          <InventoryMenu
+            initialMsnv={msnv}
+            isOnline={isOnline}
+            onUpdateQueueCount={() => setQueueCount(getOfflineQueue().length)}
+          />
         )}
       </main>
 
