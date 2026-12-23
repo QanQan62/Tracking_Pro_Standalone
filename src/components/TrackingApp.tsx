@@ -704,6 +704,28 @@ export default function TrackingApp() {
     XLSX.writeFile(workbook, `Tracking_Pro_Report_${dateStr}.xlsx`);
   };
 
+  const handleDownloadSearchExcel = async () => {
+    if (!isOnline) {
+      alert("Tính năng tải Excel cần có kết nối mạng!");
+      return;
+    }
+    setLoading(true);
+    try {
+      const data = await getTrackingReport(reportFromDate || undefined, reportToDate || undefined);
+      if (!data || data.length === 0) {
+        alert("Không có dữ liệu để xuất Excel!");
+        return;
+      }
+      const worksheet = XLSX.utils.json_to_sheet(data);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Tracking_Pro_Report");
+      const dateStr = new Date().toISOString().split('T')[0];
+      XLSX.writeFile(workbook, `Tracking_Pro_Report_${dateStr}.xlsx`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 font-sans pb-20">
       <style jsx global>{`
@@ -1200,8 +1222,42 @@ export default function TrackingApp() {
                ) : null}
              </div>
              
+             <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl space-y-3">
+               <div className="flex items-center justify-between">
+                 <span className="text-xs font-bold text-emerald-800 uppercase flex items-center gap-1.5">
+                   <FileSpreadsheet className="w-4 h-4" /> Xuất dữ liệu kiểm kê (Excel)
+                 </span>
+               </div>
+               <div className="grid grid-cols-2 gap-2">
+                 <div>
+                   <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Từ ngày</label>
+                   <input
+                     type="date"
+                     value={reportFromDate}
+                     onChange={e => setReportFromDate(e.target.value)}
+                     className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+                   />
+                 </div>
+                 <div>
+                   <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Đến ngày</label>
+                   <input
+                     type="date"
+                     value={reportToDate}
+                     onChange={e => setReportToDate(e.target.value)}
+                     className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+                   />
+                 </div>
+               </div>
+               <button
+                 onClick={handleDownloadSearchExcel}
+                 className="w-full py-2.5 bg-emerald-600 text-white rounded-xl font-bold text-xs hover:bg-emerald-700 flex items-center justify-center gap-2"
+               >
+                 <Download className="w-4 h-4" /> TẢI FILE EXCEL (.XLSX)
+               </button>
+             </div>
+
              <button 
-               onClick={() => { stopSearchCamera(); setScreen(station ? 'work' : 'setup'); setSearchResult(null); }}
+               onClick={() => { stopSearchCamera(); setScreen('inventory'); setSearchResult(null); }}
                className="w-full bg-slate-200 py-4 rounded-xl font-bold"
              >
                QUAY LẠI

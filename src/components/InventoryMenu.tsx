@@ -13,7 +13,7 @@ interface InventoryMenuProps {
 }
 
 type StationKey = 'T1' | 'T2' | 'T3' | 'T4' | 'T5' | 'T6';
-type T3T4Mode = 'ORDER_TO_CART' | 'CART_TO_LOC';
+type T3T4Mode = 'ORDER_TO_CART' | 'CART_TO_LOC' | 'ORDER_TO_LOC';
 type CameraTarget = 'ORDER' | 'CART_FOR_ORDER' | 'CART_FOR_LOC';
 
 const INVENTORY_STATIONS: { key: StationKey; label: string; value: string; hasCartFlow: boolean }[] = [
@@ -191,16 +191,17 @@ export default function InventoryMenu({ initialMsnv = '', isOnline, onUpdateQueu
       return;
     }
 
+    const isCartTarget = currentStation.hasCartFlow && t3t4Mode === 'ORDER_TO_CART';
     const rawTarget = targetInput.trim();
     if (!rawTarget) {
       setFeedback({
         type: 'err',
-        text: currentStation.hasCartFlow ? 'Vui lòng quét mã QR trên Xe.' : 'Vui lòng nhập mã Vị trí / Kệ.',
+        text: isCartTarget ? 'Vui lòng quét mã QR trên Xe.' : 'Vui lòng nhập mã Vị trí / Kệ.',
       });
       return;
     }
 
-    if (currentStation.hasCartFlow && !/^Xe-\d+$/i.test(rawTarget)) {
+    if (isCartTarget && !/^Xe-\d+$/i.test(rawTarget)) {
       setFeedback({ type: 'err', text: 'Mã xe không hợp lệ. Vui lòng quét lại mã QR trên Xe.' });
       return;
     }
@@ -216,7 +217,6 @@ export default function InventoryMenu({ initialMsnv = '', isOnline, onUpdateQueu
             tramMoi: currentStation.value,
             msnv: msnv.trim(),
             viTriMoi: rawTarget,
-            ghiChu: 'Kiểm kê',
           },
         });
         onUpdateQueueCount();
@@ -225,7 +225,7 @@ export default function InventoryMenu({ initialMsnv = '', isOnline, onUpdateQueu
           text: `[OFFLINE] Đã lưu ${scannedOrders.length} đơn vào ${rawTarget} (${currentStation.label}).`,
         });
       } else {
-        const res = await processOrders(scannedOrders, currentStation.value, msnv.trim(), rawTarget, undefined, 'Kiểm kê');
+        const res = await processOrders(scannedOrders, currentStation.value, msnv.trim(), rawTarget);
         const okCount = res.filter(r => r.status === 'ok').length;
         const firstErr = res.find(r => r.status === 'error')?.msg;
         setFeedback({
@@ -349,24 +349,32 @@ export default function InventoryMenu({ initialMsnv = '', isOnline, onUpdateQueu
         </button>
       </div>
 
-      {/* Tách 2 phần riêng biệt cho T3, T4 */}
+      {/* Tách 3 phần riêng biệt cho T3, T4 */}
       {currentStation.hasCartFlow && (
-        <div className="grid grid-cols-2 gap-2 bg-slate-200 p-1 rounded-xl">
+        <div className="grid grid-cols-3 gap-1.5 bg-slate-200 p-1 rounded-xl">
           <button
-            onClick={() => { stopCamera(); setT3t4Mode('ORDER_TO_CART'); setFeedback(null); }}
-            className={`flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-bold transition-all ${
+            onClick={() => { stopCamera(); setT3t4Mode('ORDER_TO_CART'); setFeedback(null); setTargetInput(''); }}
+            className={`flex items-center justify-center gap-1 py-2.5 px-1 rounded-lg text-[11px] font-bold transition-all ${
               t3t4Mode === 'ORDER_TO_CART' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600'
             }`}
           >
-            <Truck className="w-4 h-4" /> 1. Scan đơn lên xe
+            <Truck className="w-3.5 h-3.5 shrink-0" /> 1. Đơn ➔ Xe
           </button>
           <button
             onClick={() => { stopCamera(); setT3t4Mode('CART_TO_LOC'); setFeedback(null); }}
-            className={`flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-bold transition-all ${
+            className={`flex items-center justify-center gap-1 py-2.5 px-1 rounded-lg text-[11px] font-bold transition-all ${
               t3t4Mode === 'CART_TO_LOC' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'
             }`}
           >
-            <MapPin className="w-4 h-4" /> 2. Scan xe vào vị trí
+            <MapPin className="w-3.5 h-3.5 shrink-0" /> 2. Xe ➔ Vị trí
+          </button>
+          <button
+            onClick={() => { stopCamera(); setT3t4Mode('ORDER_TO_LOC'); setFeedback(null); setTargetInput(''); }}
+            className={`flex items-center justify-center gap-1 py-2.5 px-1 rounded-lg text-[11px] font-bold transition-all ${
+              t3t4Mode === 'ORDER_TO_LOC' ? 'bg-white text-amber-700 shadow-sm' : 'text-slate-600'
+            }`}
+          >
+            <MapPin className="w-3.5 h-3.5 shrink-0" /> 3. Đơn ➔ Vị trí
           </button>
         </div>
       )}
@@ -395,11 +403,11 @@ export default function InventoryMenu({ initialMsnv = '', isOnline, onUpdateQueu
         </div>
       )}
 
-      {/* Giao diện Scan đơn -> Vị trí (T1, T2, T5, T6) HOẶC Scan đơn -> Xe (T3, T4 Tab 1) */}
-      {(!currentStation.hasCartFlow || t3t4Mode === 'ORDER_TO_CART') && (
+      {/* Giao diện Scan đơn -> Vị trí (T1, T2, T5, T6 hoặc T3, T4 Tab 3) HOẶC Scan đơn -> Xe (T3, T4 Tab 1) */}
+      {(!currentStation.hasCartFlow || t3t4Mode === 'ORDER_TO_CART' || t3t4Mode === 'ORDER_TO_LOC') && (
         <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
           <div className="text-sm font-bold text-slate-800">
-            {currentStation.hasCartFlow
+            {currentStation.hasCartFlow && t3t4Mode === 'ORDER_TO_CART'
               ? `${currentStation.label}: Scan đơn lên xe`
               : `${currentStation.label}: Scan đơn vào vị trí`}
           </div>
@@ -444,9 +452,9 @@ export default function InventoryMenu({ initialMsnv = '', isOnline, onUpdateQueu
 
           <div>
             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-              {currentStation.hasCartFlow ? 'Mã Xe (Bắt buộc quét QR trên xe)' : 'Mã Vị trí / Kệ (Nhập tùy thích)'}
+              {currentStation.hasCartFlow && t3t4Mode === 'ORDER_TO_CART' ? 'Mã Xe (Bắt buộc quét QR trên xe)' : 'Mã Vị trí / Kệ (Nhập tùy thích)'}
             </label>
-            {currentStation.hasCartFlow ? (
+            {currentStation.hasCartFlow && t3t4Mode === 'ORDER_TO_CART' ? (
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -479,7 +487,7 @@ export default function InventoryMenu({ initialMsnv = '', isOnline, onUpdateQueu
             onClick={handleSubmitOrders}
             className="w-full py-3 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 disabled:opacity-50"
           >
-            {loading ? 'Đang lưu...' : currentStation.hasCartFlow ? 'XÁC NHẬN ĐÓNG LÊN XE' : 'XÁC NHẬN VÀO VỊ TRÍ'}
+            {loading ? 'Đang lưu...' : (currentStation.hasCartFlow && t3t4Mode === 'ORDER_TO_CART') ? 'XÁC NHẬN ĐÓNG LÊN XE' : 'XÁC NHẬN VÀO VỊ TRÍ'}
           </button>
         </div>
       )}
