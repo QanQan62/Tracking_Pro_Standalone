@@ -40,6 +40,19 @@ function normalizeOrderOrCart(raw: string): string {
   return code;
 }
 
+function extractOrderCodes(raw: string): string[] {
+  const upper = raw.toUpperCase();
+  const rproMatches = upper.match(/RPRO-\d{6}-\d{4}/g);
+  if (rproMatches && rproMatches.length > 0) {
+    return Array.from(new Set(rproMatches));
+  }
+  const parts = upper
+    .split(/[\s,;|]+/)
+    .map(normalizeOrderOrCart)
+    .filter(p => /^RPRO-\d{6}-\d{4}$/.test(p));
+  return Array.from(new Set(parts));
+}
+
 export default function InventoryMenu({ initialMsnv = '', isOnline, onUpdateQueueCount }: InventoryMenuProps) {
   const [isSetupDone, setIsSetupDone] = useState(false);
   const [msnv, setMsnv] = useState(initialMsnv);
@@ -112,10 +125,7 @@ export default function InventoryMenu({ initialMsnv = '', isOnline, onUpdateQueu
             if (window.navigator?.vibrate) window.navigator.vibrate(150);
 
             if (target === 'ORDER') {
-              const parts = decodedText
-                .split(/[\s,;]+/)
-                .map(normalizeOrderOrCart)
-                .filter(Boolean);
+              const parts = extractOrderCodes(decodedText);
               if (parts.length > 0) {
                 setScannedOrders(prev => {
                   const next = [...prev];
@@ -174,10 +184,7 @@ export default function InventoryMenu({ initialMsnv = '', isOnline, onUpdateQueu
   };
 
   const handleAddOrders = () => {
-    const parts = orderInput
-      .split(/[\s,;]+/)
-      .map(normalizeOrderOrCart)
-      .filter(Boolean);
+    const parts = extractOrderCodes(orderInput);
     if (parts.length === 0) return;
 
     setScannedOrders(prev => {
