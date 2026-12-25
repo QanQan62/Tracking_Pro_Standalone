@@ -11,6 +11,7 @@ import {
   X, 
   History,
   ClipboardCheck,
+  AlertTriangle,
   ArrowRight,
   Camera,
   CameraOff,
@@ -83,6 +84,17 @@ export default function TrackingApp() {
   const isOnline = useNetworkStatus();
   const [syncingQueue, setSyncingQueue] = useState(false);
   const [queueCount, setQueueCount] = useState(0);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const ua = window.navigator.userAgent || '';
+      const isIOS = /iPhone|iPad|iPod/i.test(ua) || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+      const isSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|Zalo|FBAN|FBAV|Line|Instagram|MicroMessenger/i.test(ua);
+      if (isIOS && !isSafari) {
+        setIsIOSInApp(true);
+      }
+    }
+  }, []);
 
   useEffect(() => {
     setQueueCount(getOfflineQueue().length);
@@ -725,6 +737,38 @@ export default function TrackingApp() {
       setLoading(false);
     }
   };
+
+  if (isIOSInApp) {
+    return (
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6 font-sans">
+        <div className="bg-white max-w-sm w-full p-6 rounded-2xl shadow-xl border-2 border-amber-400 text-center space-y-4">
+          <div className="w-14 h-14 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto">
+            <AlertTriangle className="w-8 h-8" />
+          </div>
+          <h2 className="text-lg font-bold text-slate-800">Vui lòng mở bằng Safari</h2>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Bạn đang mở ứng dụng trên iPhone bằng trình duyệt trong ứng dụng (Zalo / Chrome / ...). Trình duyệt này không hỗ trợ mở Camera quét mã QR.
+          </p>
+          <div className="bg-slate-50 p-3 rounded-xl text-xs text-slate-600 text-left space-y-1 border border-slate-200">
+            <p className="font-bold text-slate-700">Cách mở bằng Safari:</p>
+            <p>1. Bấm biểu tượng <b>...</b> hoặc <b>Chia sẻ</b> ở góc màn hình.</p>
+            <p>2. Chọn <b>Mở bằng Safari</b> (Open in Safari).</p>
+          </div>
+          <button
+            onClick={() => {
+              if (typeof window !== 'undefined' && window.navigator?.clipboard) {
+                window.navigator.clipboard.writeText(window.location.href);
+                alert('Đã copy link! Hãy mở Safari và dán vào thanh địa chỉ.');
+              }
+            }}
+            className="w-full py-3 bg-blue-600 text-white rounded-xl font-bold text-sm hover:bg-blue-700"
+          >
+            COPY LINK ĐỂ MỞ SAFARI
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans pb-20">

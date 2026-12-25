@@ -14,7 +14,7 @@ interface InventoryMenuProps {
 
 type StationKey = 'T1' | 'T2' | 'T3' | 'T4' | 'T5' | 'T6';
 type T3T4Mode = 'ORDER_TO_CART' | 'CART_TO_LOC' | 'ORDER_TO_LOC';
-type CameraTarget = 'ORDER' | 'CART_FOR_ORDER' | 'CART_FOR_LOC';
+type CameraTarget = 'ORDER' | 'CART_FOR_ORDER' | 'CART_FOR_LOC' | 'LOC_FOR_ORDER' | 'LOC_FOR_CART';
 
 const INVENTORY_STATIONS: { key: StationKey; label: string; value: string; hasCartFlow: boolean }[] = [
   { key: 'T1', label: 'T1 - Khu vực Dán', value: TRAM.T1, hasCartFlow: false },
@@ -141,6 +141,12 @@ export default function InventoryMenu({ initialMsnv = '', isOnline, onUpdateQueu
               } else {
                 setFeedback({ type: 'err', text: `Mã QR "${decodedText}" không phải mã Xe (Xe-***).` });
               }
+            } else if (target === 'LOC_FOR_ORDER') {
+              setTargetInput(decodedText.trim());
+              stopCamera();
+            } else if (target === 'LOC_FOR_CART') {
+              setCartLocation(decodedText.trim());
+              stopCamera();
             }
           },
           () => {}
@@ -471,14 +477,23 @@ export default function InventoryMenu({ initialMsnv = '', isOnline, onUpdateQueu
                 </button>
               </div>
             ) : (
-              <input
-                type="text"
-                value={targetInput}
-                onChange={e => setTargetInput(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') handleSubmitOrders(); }}
-                placeholder="Nhập mã Vị trí / Kệ..."
-                className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={targetInput}
+                  onChange={e => setTargetInput(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') handleSubmitOrders(); }}
+                  placeholder="Nhập hoặc quét QR Vị trí / Kệ..."
+                  className="flex-1 px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                <button
+                  onClick={() => startCamera('LOC_FOR_ORDER')}
+                  title="Quét QR Vị trí"
+                  className="px-3 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 flex items-center gap-1"
+                >
+                  <Camera className="w-4 h-4" />
+                </button>
+              </div>
             )}
           </div>
 
@@ -517,15 +532,24 @@ export default function InventoryMenu({ initialMsnv = '', isOnline, onUpdateQueu
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Bước 2: Mã Vị trí / Kệ (Nhập tùy thích)</label>
-            <input
-              type="text"
-              value={cartLocation}
-              onChange={e => setCartLocation(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') handleSubmitCartToLoc(); }}
-              placeholder="Nhập mã Vị trí / Kệ..."
-              className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Bước 2: Mã Vị trí / Kệ (Nhập hoặc quét QR)</label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={cartLocation}
+                onChange={e => setCartLocation(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') handleSubmitCartToLoc(); }}
+                placeholder="Nhập hoặc quét QR Vị trí / Kệ..."
+                className="flex-1 px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <button
+                onClick={() => startCamera('LOC_FOR_CART')}
+                title="Quét QR Vị trí"
+                className="px-3 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 flex items-center gap-1"
+              >
+                <Camera className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           <button
