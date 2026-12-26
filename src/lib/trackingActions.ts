@@ -63,8 +63,10 @@ export async function updateCartPosition(maXe: string, viTriMoi: string, msnv: s
     }
 
     return { success: true, message: `✅ Đã gán ${maXeNormalized} vào ${viTriMoi}` };
-  } catch (error) {
-    return { success: false, message: `❌ Lỗi: ${error instanceof Error ? error.message : String(error)}` };
+  } catch (error: any) {
+    const causeMsg = error?.cause?.message || error?.cause || '';
+    const detail = causeMsg ? `${error?.message} (${causeMsg})` : (error instanceof Error ? error.message : String(error));
+    return { success: false, message: `❌ Lỗi: ${detail}` };
   }
 }
 
@@ -149,8 +151,11 @@ export async function processOrders(
 
         ketQuaXuLy.push({ ma: maTrim, status: "ok", msg: (tramMoi === tramCu) ? "➕ Cập nhật" : `➡ ${tramMoi}` });
       }
-    } catch (error) {
-      ketQuaXuLy.push({ ma: maTrim, status: "error", msg: String(error) });
+    } catch (error: any) {
+      const envHint = !process.env.TURSO_DATABASE_URL ? ' [THIẾU TURSO_DATABASE_URL]' : '';
+      const causeMsg = error?.cause?.message || error?.cause?.code || (error?.cause ? String(error.cause) : '');
+      const detail = (causeMsg ? `${error?.message} (${causeMsg})` : String(error)) + envHint;
+      ketQuaXuLy.push({ ma: maTrim, status: "error", msg: detail });
     }
   }
 
