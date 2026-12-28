@@ -733,6 +733,8 @@ export default function TrackingApp() {
       XLSX.utils.book_append_sheet(workbook, worksheet, "Tracking_Pro_Report");
       const dateStr = new Date().toISOString().split('T')[0];
       XLSX.writeFile(workbook, `Tracking_Pro_Report_${dateStr}.xlsx`);
+    } catch (err) {
+      alert(`Lỗi tải báo cáo: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setLoading(false);
     }

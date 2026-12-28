@@ -507,9 +507,10 @@ export async function getTrackingReport(startDate?: string, endDate?: string) {
     });
 
     return reportData;
-  } catch (error) {
+  } catch (error: any) {
     console.error("Report error:", error);
-    return [];
+    const causeMsg = error?.cause?.message || error?.cause?.code || (error?.cause ? String(error.cause) : '');
+    throw new Error(causeMsg ? `${error?.message} (${causeMsg})` : String(error));
   }
 }
 
