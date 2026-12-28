@@ -467,15 +467,30 @@ export async function getTrackingReport(startDate?: string, endDate?: string) {
       const t5Data = getStationData('T5');
       const t6Data = getStationData('T6');
 
-      // Determine latest station info
-      let latestStation = "";
-      let latestStatus = "";
-      if (t6Data) { latestStation = "Trạm 6"; latestStatus = t6Data; }
-      else if (t5Data) { latestStation = "Trạm 5"; latestStatus = t5Data; }
-      else if (t4Data) { latestStation = "Trạm 4"; latestStatus = t4Data; }
-      else if (t3Data) { latestStation = "Trạm 3"; latestStatus = t3Data; }
-      else if (t2Data) { latestStation = "Trạm 2"; latestStatus = t2Data; }
-      else if (t1Data) { latestStation = "Trạm 1"; latestStatus = t1Data; }
+      // Determine latest station info based on the most recent scan (order.station)
+      const latestStation = order.station || "";
+      const stationKeyMap: Record<string, string> = {
+        [TRAM.T1]: t1Data,
+        [TRAM.T2]: t2Data,
+        [TRAM.T3]: t3Data,
+        [TRAM.T4]: t4Data,
+        [TRAM.T5]: t5Data,
+        [TRAM.T6]: t6Data,
+      };
+      let latestStatus = stationKeyMap[latestStation] || "";
+      if (!latestStatus && order.location) {
+        const time = order.updatedAt
+          ? parseDateString(order.updatedAt).toLocaleString('vi-VN', {
+              timeZone: 'Asia/Ho_Chi_Minh',
+              hour: '2-digit',
+              minute: '2-digit',
+              day: '2-digit',
+              month: '2-digit',
+              year: 'numeric',
+            })
+          : "";
+        latestStatus = time ? `${order.location} - ${time}` : order.location;
+      }
 
       return {
         "STT": index + 1,
