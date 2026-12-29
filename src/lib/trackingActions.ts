@@ -456,6 +456,40 @@ export async function getTrackingReport(startDate?: string, endDate?: string) {
           month: '2-digit',
           year: 'numeric'
         });
+
+        // Nếu log của trạm có gắn mã Xe (ví dụ T3, T4), kiểm tra xem xe đã được scan vào vị trí chưa
+        const xeMatch = stationLog.note?.match(/Xe\s*-?\s*(\d+)/i);
+        if (xeMatch) {
+          const maXe = `Xe-${xeMatch[1]}`;
+          const cartInfo =
+            cartMap.get(maXe) ||
+            cartMap.get(maXe.toUpperCase()) ||
+            cartMap.get(maXe.replace("Xe-", "Xe - "));
+          if (cartInfo && cartInfo.location && !Object.values(TRAM).includes(cartInfo.location as any)) {
+            let isValidCartLocation = true;
+            if (cartInfo.updatedAt && stationLog.timestamp) {
+              const cartTime = parseDateString(cartInfo.updatedAt).getTime();
+              const logTime = parseDateString(stationLog.timestamp).getTime();
+              if (cartTime < logTime) {
+                isValidCartLocation = false;
+              }
+            }
+            if (isValidCartLocation) {
+              const cartTimeStr = cartInfo.updatedAt
+                ? parseDateString(cartInfo.updatedAt).toLocaleString('vi-VN', {
+                    timeZone: 'Asia/Ho_Chi_Minh',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                  })
+                : time;
+              const byStr = cartInfo.updatedBy ? ` (bởi ${cartInfo.updatedBy})` : "";
+              return `${cartInfo.location} (trên ${maXe})${byStr} - ${stationLog.note} - ${cartTimeStr}`;
+            }
+          }
+        }
         
         return `${stationLog.note} - ${time}`;
       };
